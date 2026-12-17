@@ -73,9 +73,6 @@ public class DefaultCatalogConnectorFactory implements CatalogConnectorFactory {
         MEMORY_CONNECTOR_PROVIDER_NAME,
         new CatalogConnectorContext.Builder(new MemoryConnectorAdapter()));
     catalogBuilders.put(
-        ICEBERG_CONNECTOR_PROVIDER_NAME,
-        new CatalogConnectorContext.Builder(new IcebergConnectorAdapter(config)));
-    catalogBuilders.put(
         MYSQL_CONNECTOR_PROVIDER_NAME,
         new CatalogConnectorContext.Builder(new MySQLConnectorAdapter()));
     catalogBuilders.put(
@@ -84,8 +81,23 @@ public class DefaultCatalogConnectorFactory implements CatalogConnectorFactory {
     catalogBuilders.put(
         TRINO_CLUSTER_CONNECTOR_PROVIDER_NAME,
         new CatalogConnectorContext.Builder(new TrinoClusterConnectorAdapter()));
-    registerAdapterProviders(config);
+    // The Iceberg adapter and any service-loaded adapters read the configuration at
+    // construction, so they are registered here and rebuilt by updateConfig.
+    updateConfig(config);
     LOG.info("Start the DefaultCatalogConnectorFactory");
+  }
+
+  @Override
+  public void updateConfig(GravitinoConfig config) {
+    // The Iceberg adapter resolves REST-routing and endpoint settings from the config when it is
+    // built, so a later authoritative config (for example the static connector's, which may
+    // disable REST routing) only takes effect once the adapter is rebuilt. Without this, a
+    // dynamic catalog that creates the factory first pins the Iceberg adapter to its own config
+    // and lakehouse-iceberg catalogs fail to register (issue #15767).
+    catalogBuilders.put(
+        ICEBERG_CONNECTOR_PROVIDER_NAME,
+        new CatalogConnectorContext.Builder(new IcebergConnectorAdapter(config)));
+    registerAdapterProviders(config);
   }
 
   /**

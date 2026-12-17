@@ -238,6 +238,15 @@ public class CatalogConnectorContext {
     }
 
     /**
+     * Returns the connector adapter this builder uses.
+     *
+     * @return the connector adapter
+     */
+    public CatalogConnectorAdapter getConnectorAdapter() {
+      return connectorAdapter;
+    }
+
+    /**
      * Sets the metalake to use for the connector.
      *
      * @param metalake the metalake to use

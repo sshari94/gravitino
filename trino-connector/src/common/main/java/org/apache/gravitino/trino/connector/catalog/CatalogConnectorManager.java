@@ -186,6 +186,9 @@ public class CatalogConnectorManager {
   public void updateConfig(GravitinoConfig config) {
     Preconditions.checkArgument(config != null, "config must not be null");
     this.config = config;
+    // Rebuild config-dependent connector adapters (e.g. Iceberg) so they use this configuration
+    // rather than the one present when a dynamic catalog first created the factory (issue #15767).
+    catalogConnectorFactory.updateConfig(config);
     this.metadataUpdateIntervalSecond = Integer.parseInt(config.getMetadataRefreshIntervalSecond());
     this.targetMetalake = config.getMetalake();
     // Parsed eagerly so a misconfigured value fails startup instead of surfacing every poll as an
